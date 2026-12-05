@@ -45,11 +45,11 @@ func (t translate) bounding_box(time0, time1 float64) (aabb, bool) {
 }
 
 type rotate_y struct {
-	ptr                hittable
-	sin_theta          float64
-	cos_theta          float64
-	has_box            bool
-	bbox               aabb
+	ptr       hittable
+	sin_theta float64
+	cos_theta float64
+	has_box   bool
+	bbox      aabb
 }
 
 func new_rotate_y(p hittable, angle float64) rotate_y {
