@@ -7,8 +7,6 @@ import (
 	"os"
 )
 
-var _ texture = new_image_texture("")
-
 type image_texture struct {
 	data          image.Image
 	width, height int

@@ -7,7 +7,7 @@ import (
 
 type xy_rect struct {
 	x0, x1, y0, y1, k float64
-	mat                material
+	mat               material
 }
 
 func (r xy_rect) hit(ray ray, t_min float64, t_max float64, rec *hit_record) bool {
@@ -35,7 +35,7 @@ func (r xy_rect) bounding_box(time0, time1 float64) (aabb, bool) {
 
 type xz_rect struct {
 	x0, x1, z0, z1, k float64
-	mat                material
+	mat               material
 }
 
 func (r xz_rect) hit(ray ray, t_min float64, t_max float64, rec *hit_record) bool {
@@ -83,7 +83,7 @@ func (r xz_rect) random(o Vec3) Vec3 {
 
 type yz_rect struct {
 	y0, y1, z0, z1, k float64
-	mat                material
+	mat               material
 }
 
 func (r yz_rect) hit(ray ray, t_min float64, t_max float64, rec *hit_record) bool {
