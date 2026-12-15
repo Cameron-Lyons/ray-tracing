@@ -33,13 +33,9 @@ func ray_color(r ray, world hittable, lights pdf_hittable, background Vec3, dept
 		return vec_mul(srec.attenuation, ray_color(srec.specular_ray, world, lights, background, depth-1))
 	}
 
-	var p pdf
+	p := srec.pdf_ptr
 	if lights != nil {
-		light_pdf := new_hittable_pdf(lights, rec.p)
-		mixed := new_mixture_pdf(light_pdf, srec.pdf_ptr)
-		p = mixed
-	} else {
-		p = srec.pdf_ptr
+		p = new_mixture_pdf(new_hittable_pdf(lights, rec.p), srec.pdf_ptr)
 	}
 
 	scattered := ray{rec.p, p.generate(), r.time}
@@ -89,66 +85,40 @@ func random_scene() (hittable, pdf_hittable) {
 	return new_bvh_node(world.list, 0.0, 1.0), nil
 }
 
-func cornell_box() (hittable, pdf_hittable) {
+func cornell_room(light_x0, light_x1, light_z0, light_z1, intensity float64) (*hittable_list, hittable, hittable, pdf_hittable) {
 	world := &hittable_list{}
 
 	red := lambertian{solid_color{Vec3{0.65, 0.05, 0.05}}}
 	white := lambertian{solid_color{Vec3{0.73, 0.73, 0.73}}}
 	green := lambertian{solid_color{Vec3{0.12, 0.45, 0.15}}}
-	light := diffuse_light{solid_color{Vec3{15, 15, 15}}}
+	light := diffuse_light{solid_color{Vec3{intensity, intensity, intensity}}}
 
 	world.list = append(world.list, yz_rect{0, 555, 0, 555, 555, green})
 	world.list = append(world.list, yz_rect{0, 555, 0, 555, 0, red})
-	world.list = append(world.list, flip_face{xz_rect{213, 343, 227, 332, 554, light}})
+	world.list = append(world.list, flip_face{xz_rect{light_x0, light_x1, light_z0, light_z1, 554, light}})
 	world.list = append(world.list, xz_rect{0, 555, 0, 555, 555, white})
 	world.list = append(world.list, xz_rect{0, 555, 0, 555, 0, white})
 	world.list = append(world.list, xy_rect{0, 555, 0, 555, 555, white})
 
-	box1 := new_box(Vec3{0, 0, 0}, Vec3{165, 330, 165}, white)
-	box1_rotated := new_rotate_y(box1, 15)
-	box1_translated := translate{box1_rotated, Vec3{265, 0, 295}}
-	world.list = append(world.list, box1_translated)
+	box1 := translate{new_rotate_y(new_box(Vec3{0, 0, 0}, Vec3{165, 330, 165}, white), 15), Vec3{265, 0, 295}}
+	box2 := translate{new_rotate_y(new_box(Vec3{0, 0, 0}, Vec3{165, 165, 165}, white), -18), Vec3{130, 0, 65}}
 
-	box2 := new_box(Vec3{0, 0, 0}, Vec3{165, 165, 165}, white)
-	box2_rotated := new_rotate_y(box2, -18)
-	box2_translated := translate{box2_rotated, Vec3{130, 0, 65}}
-	world.list = append(world.list, box2_translated)
+	lights := &hittable_list{list: []hittable{xz_rect{light_x0, light_x1, light_z0, light_z1, 554, nil}}}
+	return world, box1, box2, lights
+}
 
-	lights := &hittable_list{}
-	lights.list = append(lights.list, xz_rect{213, 343, 227, 332, 554, nil})
-
+func cornell_box() (hittable, pdf_hittable) {
+	world, box1, box2, lights := cornell_room(213, 343, 227, 332, 15)
+	world.list = append(world.list, box1, box2)
 	return new_bvh_node(world.list, 0.0, 1.0), lights
 }
 
 func cornell_smoke() (hittable, pdf_hittable) {
-	world := &hittable_list{}
-
-	red := lambertian{solid_color{Vec3{0.65, 0.05, 0.05}}}
-	white := lambertian{solid_color{Vec3{0.73, 0.73, 0.73}}}
-	green := lambertian{solid_color{Vec3{0.12, 0.45, 0.15}}}
-	light := diffuse_light{solid_color{Vec3{7, 7, 7}}}
-
-	world.list = append(world.list, yz_rect{0, 555, 0, 555, 555, green})
-	world.list = append(world.list, yz_rect{0, 555, 0, 555, 0, red})
-	world.list = append(world.list, flip_face{xz_rect{113, 443, 127, 432, 554, light}})
-	world.list = append(world.list, xz_rect{0, 555, 0, 555, 555, white})
-	world.list = append(world.list, xz_rect{0, 555, 0, 555, 0, white})
-	world.list = append(world.list, xy_rect{0, 555, 0, 555, 555, white})
-
-	box1 := new_box(Vec3{0, 0, 0}, Vec3{165, 330, 165}, white)
-	box1_rotated := new_rotate_y(box1, 15)
-	box1_translated := translate{box1_rotated, Vec3{265, 0, 295}}
-
-	box2 := new_box(Vec3{0, 0, 0}, Vec3{165, 165, 165}, white)
-	box2_rotated := new_rotate_y(box2, -18)
-	box2_translated := translate{box2_rotated, Vec3{130, 0, 65}}
-
-	world.list = append(world.list, new_constant_medium(box1_translated, 0.01, solid_color{Vec3{0, 0, 0}}))
-	world.list = append(world.list, new_constant_medium(box2_translated, 0.01, solid_color{Vec3{1, 1, 1}}))
-
-	lights := &hittable_list{}
-	lights.list = append(lights.list, xz_rect{113, 443, 127, 432, 554, nil})
-
+	world, box1, box2, lights := cornell_room(113, 443, 127, 432, 7)
+	world.list = append(world.list,
+		new_constant_medium(box1, 0.01, solid_color{Vec3{0, 0, 0}}),
+		new_constant_medium(box2, 0.01, solid_color{Vec3{1, 1, 1}}),
+	)
 	return new_bvh_node(world.list, 0.0, 1.0), lights
 }
 
@@ -176,15 +146,12 @@ func main() {
 		aspect_ratio = 3.0 / 2.0
 		image_width = 400
 		samples_per_pixel = 100
-	case 2:
-		world, lights = cornell_box()
-		background = Vec3{0, 0, 0}
-		lookfrom = Vec3{278, 278, -800}
-		lookat = Vec3{278, 278, 0}
-		vfov = 40
-		aperture = 0.0
 	default:
-		world, lights = cornell_smoke()
+		if scene == 2 {
+			world, lights = cornell_box()
+		} else {
+			world, lights = cornell_smoke()
+		}
 		background = Vec3{0, 0, 0}
 		lookfrom = Vec3{278, 278, -800}
 		lookat = Vec3{278, 278, 0}

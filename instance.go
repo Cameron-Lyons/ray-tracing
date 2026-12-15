@@ -75,24 +75,12 @@ func new_rotate_y(p hittable, angle float64) rotate_y {
 				newx := cos_theta*x + sin_theta*z
 				newz := -sin_theta*x + cos_theta*z
 
-				if newx < min.X {
-					min.X = newx
-				}
-				if newx > max.X {
-					max.X = newx
-				}
-				if y < min.Y {
-					min.Y = y
-				}
-				if y > max.Y {
-					max.Y = y
-				}
-				if newz < min.Z {
-					min.Z = newz
-				}
-				if newz > max.Z {
-					max.Z = newz
-				}
+				min.X = math.Min(min.X, newx)
+				max.X = math.Max(max.X, newx)
+				min.Y = math.Min(min.Y, y)
+				max.Y = math.Max(max.Y, y)
+				min.Z = math.Min(min.Z, newz)
+				max.Z = math.Max(max.Z, newz)
 			}
 		}
 	}
