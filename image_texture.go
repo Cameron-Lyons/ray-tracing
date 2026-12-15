@@ -3,7 +3,6 @@ package main
 import (
 	"image"
 	"image/png"
-	"math"
 	"os"
 )
 
@@ -37,8 +36,8 @@ func (t image_texture) value(u, v float64, p Vec3) Vec3 {
 		return Vec3{0, 1, 1}
 	}
 
-	u = math.Max(0, math.Min(u, 1))
-	v = 1.0 - math.Max(0, math.Min(v, 1))
+	u = clamp(u, 0, 1)
+	v = 1.0 - clamp(v, 0, 1)
 
 	i := int(u * float64(t.width))
 	j := int(v * float64(t.height))
